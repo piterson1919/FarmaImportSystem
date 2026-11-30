@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  background: #f3f6fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #172b4d;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(72, 183, 200, 0.1), transparent 32rem),
+    #f3f6fb;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  border: 1px solid #d5deeb;
+  border-radius: 0.7rem;
+  background: white;
+  padding: 0.72rem 0.85rem;
+  color: #172b4d;
+  outline: none;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #48b7c8;
+  box-shadow: 0 0 0 3px rgba(72, 183, 200, 0.18);
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}

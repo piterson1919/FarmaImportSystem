@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  administrator
+  cashier
+
+  @@map("user_role")
+}
+
+model Profile {
+  id            String   @id @db.Uuid
+  fullName      String   @map("nombre_completo")
+  email         String?
+  nationalId    String?  @map("cedula") @db.VarChar(12)
+  role          UserRole @default(cashier) @map("rol")
+  active        Boolean  @default(true) @map("activo")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("perfiles")
+}
+
+model BusinessConfiguration {
+  id               String   @id @default(uuid()) @db.Uuid
+  singleton        Boolean  @unique @default(true)
+  legalName        String   @map("razon_social")
+  taxId            String   @map("rif") @db.VarChar(20)
+  fiscalAddress    String   @map("direccion_fiscal")
+  phone            String?  @map("telefono") @db.VarChar(30)
+  vatRate          Decimal  @map("porcentaje_iva") @db.Decimal(5, 2)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("configuracion_negocio")
+}
