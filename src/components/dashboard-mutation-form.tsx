@@ -7,7 +7,6 @@ import { Button } from "@/components/ui";
 type MutationResult = {
   kind: "success" | "error";
   message: string;
-  status: number;
 };
 
 export function DashboardMutationForm({
@@ -17,6 +16,9 @@ export function DashboardMutationForm({
   className,
   buttonClassName,
   submitLabel,
+  onSuccess,
+  resetOnSuccess = false,
+  refreshOnSuccess = true,
 }: {
   endpoint: string;
   method?: "POST" | "PATCH" | "PUT";
@@ -24,6 +26,9 @@ export function DashboardMutationForm({
   className: string;
   buttonClassName?: string;
   submitLabel: string;
+  onSuccess?: (result: { id?: string; message?: string }) => void;
+  resetOnSuccess?: boolean;
+  refreshOnSuccess?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -33,33 +38,32 @@ export function DashboardMutationForm({
     event.preventDefault();
     if (pending) return;
 
+    const form = event.currentTarget;
     setPending(true);
     setResult(undefined);
     let response: Response;
     try {
       response = await fetch(endpoint, {
         method,
-        body: new FormData(event.currentTarget),
+        body: new FormData(form),
         headers: { Accept: "application/json" },
       });
     } catch {
       setResult({
         kind: "error",
         message: "No se pudo conectar con el servidor.",
-        status: 0,
       });
       setPending(false);
       return;
     }
 
-    let payload: { error?: string; message?: string };
+    let payload: { error?: string; id?: string; message?: string };
     try {
       payload = await response.json();
     } catch {
       setResult({
         kind: "error",
         message: "El servidor devolvió una respuesta no válida.",
-        status: response.status,
       });
       setPending(false);
       return;
@@ -69,11 +73,14 @@ export function DashboardMutationForm({
       kind: response.ok ? "success" : "error",
       message: `${response.ok
         ? payload.message ?? "La operación se completó."
-        : payload.error ?? "No se pudo completar la operación."} (HTTP ${response.status})`,
-      status: response.status,
+        : payload.error ?? "No se pudo completar la operación."}`,
     });
     setPending(false);
-    if (response.ok) router.refresh();
+    if (response.ok) {
+      if (resetOnSuccess) form.reset();
+      onSuccess?.({ id: payload.id, message: payload.message });
+      if (refreshOnSuccess) router.refresh();
+    }
   }
 
   return (

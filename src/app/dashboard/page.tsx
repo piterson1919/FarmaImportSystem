@@ -7,10 +7,11 @@ export default async function DashboardPage() {
   const configuration = await getBusinessConfiguration();
   const cards = [
     ...(profile.role === "administrator" ? [
-      { title: "Gestión de usuarios", description: "Administra accesos, roles y estado de las cuentas.", href: "/dashboard/usuarios", icon: "01" },
-      { title: "Datos fiscales", description: "Mantén actualizada la información legal del negocio.", href: "/dashboard/configuracion", icon: "02" },
+      { title: "Productos e inventario", description: "Administra productos, existencias y categorías.", href: "/dashboard/productos", icon: "01" },
+      { title: "Gestión de usuarios", description: "Administra accesos, roles y estado de las cuentas.", href: "/dashboard/usuarios", icon: "02" },
+      { title: "Datos fiscales", description: "Mantén actualizada la información legal del negocio.", href: "/dashboard/configuracion", icon: "03" },
     ] : []),
-    { title: "Mi perfil", description: "Actualiza tu nombre y cédula.", href: "/dashboard/perfil", icon: "03" },
+    { title: "Mi perfil", description: "Actualiza tu nombre y cédula.", href: "/dashboard/perfil", icon: "04" },
   ];
   return (
     <div>

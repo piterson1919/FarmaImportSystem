@@ -9,6 +9,7 @@ export function DashboardShell({ profile, children }: { profile: Profile; childr
   const links = [
     { href: "/dashboard", label: "Inicio" },
     ...(profile.role === "administrator" ? [
+      { href: "/dashboard/productos", label: "Productos" },
       { href: "/dashboard/usuarios", label: "Usuarios" },
       { href: "/dashboard/configuracion", label: "Configuración" },
     ] : []),

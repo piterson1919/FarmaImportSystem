@@ -17,7 +17,8 @@ Servidor Next.js
        ▼
 Supabase Auth + PostgreSQL
   ├─ Auth: cuentas, contraseñas y sesión
-  └─ PostgreSQL: perfiles y configuración fiscal
+  ├─ PostgreSQL: perfiles, configuración, categorías y productos
+  └─ Storage: imágenes de productos
 ```
 
 No todas las páginas se ejecutan en el navegador. Las páginas del App Router son **Server Components** por defecto: Next.js las prepara en el servidor y envía el resultado al navegador. Esto permite cargar información desde la base de datos y comprobar permisos sin exponer esas operaciones al usuario.
@@ -78,6 +79,10 @@ En `/dashboard/usuarios`, solo un administrador puede listar cuentas y enviar ca
 
 En `/dashboard/configuracion`, el Route Handler exige administrador y valida razón social, RIF, dirección, teléfono e IVA. El repositorio guarda una única fila de configuración: la crea la primera vez y la actualiza en las siguientes.
 
+### Productos e inventario
+
+En `/dashboard/productos`, solo los administradores acceden al catálogo y a sus operaciones. La lista busca por nombre, categoría o SKU y pagina los resultados. El formulario permite crear una categoría y seleccionarla sin salir del producto. El detalle advierte cuando hay 5 unidades o menos. Las imágenes se guardan en el bucket público `imagenes` de Supabase Storage, con escritura reservada a administradores. Si PostgreSQL rechaza el borrado porque el producto ya tiene ventas, se puede desactivar en su lugar. El descuento automático de stock corresponde al futuro módulo de ventas.
+
 ## 6. Sesiones, base de datos y permisos
 
 - **Supabase Auth** administra credenciales y sesión. La clave secreta de Supabase no debe ponerse en el código ni enviarse al navegador.
@@ -87,11 +92,16 @@ En `/dashboard/configuracion`, el Route Handler exige administrador y valida raz
 - **Zod** valida los valores que llegan desde formularios; los atributos `required`, `min` o `max` del HTML ayudan al usuario, pero no sustituyen esa validación.
 - **Vitest** comprueba, por ejemplo, que correos, cédulas y porcentajes inválidos sean rechazados.
 
-## 7. Preparar Supabase y ejecutar en tu computadora
+## 7. Preparar Supabase y ejecutar
 
-Necesitas Node.js y un proyecto de Supabase.
+Para ejecutar la aplicación en Docker solo necesitas Docker Engine y Docker Compose. Para que funcionen el registro, el inicio de sesión, la base de datos y las imágenes, también necesitas un proyecto Supabase propio; Docker no crea ni incluye ese servicio.
 
-1. Copia `.env.example` a un archivo `.env` en la raíz.
+1. Copia `.env.example` a un archivo `.env` en la raíz. En PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
 2. En `.env`, completa los datos de tu proyecto:
 
    ```env
@@ -103,16 +113,18 @@ Necesitas Node.js y un proyecto de Supabase.
 
    Los valores se obtienen del panel de Supabase. No publiques `.env` ni subas claves privadas al repositorio.
 
-3. En Supabase, abre **SQL Editor** y ejecuta el contenido de `database/001_module.sql`. Esto crea las tablas, el trigger y las políticas de acceso.
-4. Desde una terminal en la carpeta del proyecto, ejecuta:
+3. En Supabase, abre **SQL Editor** y ejecuta `database/001_module.sql`, `database/002_module2.sql` y `database/003_products_admin_only.sql`, en ese orden. El módulo de productos queda reservado a administradores; la migración 003 elimina el acceso de lectura previo para vendedores.
+4. Desde una terminal en la carpeta del proyecto, construye y ejecuta la aplicación:
 
    ```powershell
-   npm install
-   npm run dev
+   docker compose up --build
    ```
 
-5. Abre `http://localhost:3000/login` para iniciar sesión o `http://localhost:3000/registro` para crear el primer usuario.
-6. Si necesitas que esa primera cuenta administre el sistema, después de registrarla cambia su rol una sola vez desde el SQL Editor:
+   Abre `http://localhost:3000/login` para iniciar sesión o `http://localhost:3000/registro` para crear el primer usuario. Para detener el contenedor, pulsa `Ctrl+C`; para eliminarlo, ejecuta `docker compose down`.
+
+   También puedes iniciar el contenedor sin configurar `.env` para comprobar que la aplicación arranca, pero las funciones que dependen de Supabase no estarán disponibles. Si cambias `NEXT_PUBLIC_SUPABASE_URL`, vuelve a construir con `docker compose up --build` para actualizar la configuración de imágenes permitidas.
+
+5. Si necesitas que esa primera cuenta administre el sistema, después de registrarla cambia su rol una sola vez desde el SQL Editor:
 
    ```sql
    UPDATE public.perfiles
@@ -122,7 +134,7 @@ Necesitas Node.js y un proyecto de Supabase.
 
    Luego inicia sesión con esa cuenta.
 
-También se puede construir y ejecutar con Docker: `docker compose up --build`. El contenedor necesita el archivo `.env` y la base de datos Supabase accesible.
+Para desarrollo local sin Docker, instala Node.js y ejecuta `npm install` y `npm run dev`.
 
 ## 8. Comandos útiles
 
@@ -143,8 +155,9 @@ npx tsc --noEmit  # comprobar tipos de TypeScript
 | `/login` | Público | Iniciar sesión |
 | `/registro` | Público | Crear cuenta de vendedor |
 | `/dashboard` | Usuario activo | Inicio |
+| `/dashboard/productos` | Usuario activo (edición: administrador) | Buscar productos, consultar inventario y gestionar el catálogo |
 | `/dashboard/perfil` | Usuario activo | Editar nombre y cédula |
 | `/dashboard/usuarios` | Administrador | Consultar usuarios y cambiar rol/estado |
 | `/dashboard/configuracion` | Administrador | Editar datos fiscales e IVA |
 
-El módulo implementado cubre usuarios, perfiles y datos fiscales. Productos, ventas, facturas e informes todavía no están construidos.
+Los módulos implementados cubren usuarios, perfiles, configuración fiscal, productos y categorías. Ventas, facturas e informes todavía no están construidos.
