@@ -8,6 +8,9 @@ export function DashboardShell({ profile, children }: { profile: Profile; childr
   const initial = profile.fullName.trim().charAt(0).toUpperCase() || "?";
   const links = [
     { href: "/dashboard", label: "Inicio" },
+    { href: "/dashboard/pos", label: "Punto de venta" },
+    { href: "/dashboard/ventas", label: "Ventas" },
+    { href: "/dashboard/clientes", label: "Clientes" },
     ...(profile.role === "administrator" ? [
       { href: "/dashboard/productos", label: "Productos" },
       { href: "/dashboard/usuarios", label: "Usuarios" },

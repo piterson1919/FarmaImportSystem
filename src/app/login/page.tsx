@@ -15,6 +15,6 @@ export default function LoginPage({
           : errorCode
             ? "credenciales"
             : undefined;
-    return <AuthForm mode="login" error={error} registered={registered} />;
+    return <AuthForm mode="login" error= {error} registered={registered} />;
   });
 }

@@ -17,7 +17,7 @@ Servidor Next.js
        ▼
 Supabase Auth + PostgreSQL
   ├─ Auth: cuentas, contraseñas y sesión
-  ├─ PostgreSQL: perfiles, configuración, categorías y productos
+  ├─ PostgreSQL: perfiles, configuración, productos, clientes y ventas
   └─ Storage: imágenes de productos
 ```
 
@@ -81,7 +81,15 @@ En `/dashboard/configuracion`, el Route Handler exige administrador y valida raz
 
 ### Productos e inventario
 
-En `/dashboard/productos`, solo los administradores acceden al catálogo y a sus operaciones. La lista busca por nombre, categoría o SKU y pagina los resultados. El formulario permite crear una categoría y seleccionarla sin salir del producto. El detalle advierte cuando hay 5 unidades o menos. Las imágenes se guardan en el bucket público `imagenes` de Supabase Storage, con escritura reservada a administradores. Si PostgreSQL rechaza el borrado porque el producto ya tiene ventas, se puede desactivar en su lugar. El descuento automático de stock corresponde al futuro módulo de ventas.
+En `/dashboard/productos`, solo los administradores acceden al catálogo y a sus operaciones. La lista busca por nombre, categoría o SKU y pagina los resultados. El formulario permite crear una categoría y seleccionarla sin salir del producto. El detalle advierte cuando hay 5 unidades o menos. Las imágenes se guardan en el bucket público `imagenes` de Supabase Storage, con escritura reservada a administradores. Si PostgreSQL rechaza el borrado porque el producto ya tiene ventas, se puede desactivar en su lugar.
+
+### Punto de venta, clientes e historial
+
+En `/dashboard/pos`, el vendedor busca productos activos con stock, asigna un cliente registrado, elige el método de pago y revisa subtotal, IVA y total. El precio, el stock, los números de factura/control y el vendedor se vuelven a determinar en `registrar_venta`, una función SQL transaccional; no se confía en los totales enviados por el navegador. Si una validación de stock falla, la operación completa se revierte.
+
+En `/dashboard/clientes`, los usuarios autenticados consultan, buscan, ordenan, crean y editan clientes. El borrado pide confirmación y PostgreSQL lo impide si el cliente ya tiene ventas relacionadas.
+
+En `/dashboard/ventas`, el servidor filtra cada consulta al vendedor autenticado; un administrador puede consultar todas las ventas y filtrar por vendedor. La política RLS de PostgreSQL aplica la misma restricción. Las ventas finalizadas no se editan ni eliminan físicamente: pueden anularse mediante `anular_venta`, que comprueba permisos, registra el motivo y devuelve las unidades al inventario. `/dashboard/ventas/[saleId]` permite consultar el detalle y solo muestra registros autorizados.
 
 ## 6. Sesiones, base de datos y permisos
 
@@ -113,7 +121,7 @@ Para ejecutar la aplicación en Docker solo necesitas Docker Engine y Docker Com
 
    Los valores se obtienen del panel de Supabase. No publiques `.env` ni subas claves privadas al repositorio.
 
-3. En Supabase, abre **SQL Editor** y ejecuta `database/001_module.sql`, `database/002_module2.sql` y `database/003_products_admin_only.sql`, en ese orden. El módulo de productos queda reservado a administradores; la migración 003 elimina el acceso de lectura previo para vendedores.
+3. En Supabase, abre **SQL Editor** y ejecuta `database/001_module.sql`, `database/002_module2.sql`, `database/003_products_admin_only.sql` y `database/004_module3_sales_customers.sql`, en ese orden. Productos está reservado a administradores; la migración del módulo 3 instala las tablas, RLS y funciones transaccionales para clientes y ventas.
 4. Desde una terminal en la carpeta del proyecto, construye y ejecuta la aplicación:
 
    ```powershell
@@ -155,9 +163,13 @@ npx tsc --noEmit  # comprobar tipos de TypeScript
 | `/login` | Público | Iniciar sesión |
 | `/registro` | Público | Crear cuenta de vendedor |
 | `/dashboard` | Usuario activo | Inicio |
+| `/dashboard/pos` | Usuario activo | Registrar ventas y descontar stock |
+| `/dashboard/ventas` | Usuario activo (vendedor: propias; administrador: todas) | Filtrar y consultar ventas |
+| `/dashboard/ventas/[saleId]` | Usuario activo (venta propia o administrador) | Consultar una venta y anularla |
+| `/dashboard/clientes` | Usuario activo | Gestionar clientes |
 | `/dashboard/productos` | Usuario activo (edición: administrador) | Buscar productos, consultar inventario y gestionar el catálogo |
 | `/dashboard/perfil` | Usuario activo | Editar nombre y cédula |
 | `/dashboard/usuarios` | Administrador | Consultar usuarios y cambiar rol/estado |
 | `/dashboard/configuracion` | Administrador | Editar datos fiscales e IVA |
 
-Los módulos implementados cubren usuarios, perfiles, configuración fiscal, productos y categorías. Ventas, facturas e informes todavía no están construidos.
+Los módulos implementados cubren usuarios, perfiles, configuración fiscal, productos, categorías, clientes y ventas.

@@ -22,7 +22,9 @@ export async function PATCH(request: Request) {
     fullName: body.formData.get("fullName"),
     nationalId: body.formData.get("nationalId"),
   });
+
   if (!parsed.success) {
+    
     return Response.json(
       { error: parsed.error.issues[0]?.message ?? "Revisa los datos ingresados." },
       { status: 422 },

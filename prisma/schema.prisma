@@ -16,26 +16,28 @@ enum UserRole {
 }
 
 model Profile {
-  id            String   @id @db.Uuid
-  fullName      String   @map("nombre_completo")
-  email         String?
-  nationalId    String?  @map("cedula") @db.VarChar(12)
-  role          UserRole @default(cashier) @map("rol")
-  active        Boolean  @default(true) @map("activo")
-  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id             String   @id @db.Uuid
+  fullName       String   @map("nombre_completo")
+  email          String?
+  nationalId     String?  @map("cedula") @db.VarChar(12)
+  role           UserRole @default(cashier) @map("rol")
+  active         Boolean  @default(true) @map("activo")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  sales          Sale[]   @relation("SaleSeller")
+  cancelledSales Sale[]   @relation("SaleCanceller")
 
   @@map("perfiles")
 }
 
 model BusinessConfiguration {
-  id               String   @id @default(uuid()) @db.Uuid
-  singleton        Boolean  @unique @default(true)
-  legalName        String   @map("razon_social")
-  taxId            String   @map("rif") @db.VarChar(20)
-  fiscalAddress    String   @map("direccion_fiscal")
-  phone            String?  @map("telefono") @db.VarChar(30)
-  vatRate          Decimal  @map("porcentaje_iva") @db.Decimal(5, 2)
-  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id            String   @id @default(uuid()) @db.Uuid
+  singleton     Boolean  @unique @default(true)
+  legalName     String   @map("razon_social")
+  taxId         String   @map("rif") @db.VarChar(20)
+  fiscalAddress String   @map("direccion_fiscal")
+  phone         String?  @map("telefono") @db.VarChar(30)
+  vatRate       Decimal  @map("porcentaje_iva") @db.Decimal(5, 2)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("configuracion_negocio")
 }
@@ -51,20 +53,81 @@ model Category {
 }
 
 model Product {
-  id          String    @id @default(uuid()) @db.Uuid
-  code        String    @unique @map("codigo") @db.VarChar(20)
-  name        String    @map("nombre")
-  description String?   @map("descripcion")
-  unitPrice   Decimal   @map("precio_unitario") @db.Decimal(12, 2)
-  stock       Int       @default(0)
-  categoryId  String?   @map("categoria_id") @db.Uuid
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  imageUrl    String?   @map("imagen_url")
-  active      Boolean   @default(true) @map("activo")
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  id          String       @id @default(uuid()) @db.Uuid
+  code        String       @unique @map("codigo") @db.VarChar(20)
+  name        String       @map("nombre")
+  description String?      @map("descripcion")
+  unitPrice   Decimal      @map("precio_unitario") @db.Decimal(12, 2)
+  stock       Int          @default(0)
+  categoryId  String?      @map("categoria_id") @db.Uuid
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  imageUrl    String?      @map("imagen_url")
+  active      Boolean      @default(true) @map("activo")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+  saleDetails SaleDetail[]
 
   @@index([categoryId])
   @@index([active])
   @@map("productos")
+}
+
+model Customer {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @map("nombre")
+  rif       String   @unique @map("rif_cedula") @db.VarChar(15)
+  address   String?  @map("direccion")
+  phone     String?  @map("telefono") @db.VarChar(20)
+  email     String?  @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  sales     Sale[]
+
+  @@map("clientes")
+}
+
+model Sale {
+  id                 String       @id @default(uuid()) @db.Uuid
+  invoiceNumber      String       @unique @map("numero_factura") @db.VarChar(20)
+  controlNumber      String       @unique @map("numero_control") @db.VarChar(20)
+  customerId         String       @map("cliente_id") @db.Uuid
+  customerName       String       @map("cliente_nombre")
+  customerRif        String       @map("cliente_rif") @db.VarChar(15)
+  customerAddress    String?      @map("cliente_direccion")
+  sellerId           String       @map("vendedor_id") @db.Uuid
+  seller             Profile      @relation("SaleSeller", fields: [sellerId], references: [id])
+  customer           Customer     @relation(fields: [customerId], references: [id])
+  subtotal           Decimal      @db.Decimal(12, 2)
+  vatRate            Decimal      @map("porcentaje_iva") @db.Decimal(5, 2)
+  vatAmount          Decimal      @map("monto_iva") @db.Decimal(12, 2)
+  total              Decimal      @db.Decimal(12, 2)
+  paymentMethod      String       @map("metodo_pago") @db.VarChar(30)
+  state              String       @default("completada") @map("estado") @db.VarChar(20)
+  notes              String?      @map("observaciones")
+  cancelledById      String?      @map("anulada_por") @db.Uuid
+  cancelledBy        Profile?     @relation("SaleCanceller", fields: [cancelledById], references: [id])
+  cancelledAt        DateTime?    @map("anulada_at") @db.Timestamptz
+  cancellationReason String?      @map("motivo_anulacion")
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  details            SaleDetail[]
+
+  @@index([customerId])
+  @@index([sellerId])
+  @@index([createdAt(sort: Desc)])
+  @@map("ventas")
+}
+
+model SaleDetail {
+  id          String   @id @default(uuid()) @db.Uuid
+  saleId      String   @map("venta_id") @db.Uuid
+  sale        Sale     @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  productId   String?  @map("producto_id") @db.Uuid
+  product     Product? @relation(fields: [productId], references: [id], onDelete: Restrict)
+  productName String   @map("nombre_producto")
+  unitPrice   Decimal  @map("precio_unitario") @db.Decimal(12, 2)
+  quantity    Int      @map("cantidad")
+  subtotal    Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([saleId])
+  @@map("detalle_ventas")
 }

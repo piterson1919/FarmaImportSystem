@@ -16,7 +16,7 @@ Para correr la aplicación en contenedor se necesita Docker Engine y Docker Comp
 
 1. Crea un proyecto Supabase y copia `.env.example` a `.env` (`Copy-Item .env.example .env` en PowerShell).
 2. Completa `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `DATABASE_URL` (URL del pool) y `DIRECT_URL` (conexión directa).
-3. Ejecuta `database/001_module.sql`, `database/002_module2.sql` y `database/003_products_admin_only.sql` en el SQL Editor de Supabase, en ese orden. El módulo de productos es exclusivo para administradores; la migración 003 también elimina el acceso de lectura previo para vendedores.
+3. Ejecuta `database/001_module.sql`, `database/002_module2.sql`, `database/003_products_admin_only.sql` y `database/004_module3_sales_customers.sql` en el SQL Editor de Supabase, en ese orden. La migración 004 crea clientes, ventas y detalles, añade secuencias de facturación y las funciones transaccionales de registrar/anular ventas.
 4. Ejecuta `docker compose up --build` y abre `http://localhost:3000`. Detén el contenedor con `Ctrl+C` y elimínalo con `docker compose down`.
 
 Sin `.env`, el contenedor puede arrancar, pero las funciones de Supabase no estarán disponibles. Para desarrollo local sin Docker, ejecuta `npm install` y `npm run dev`.
@@ -31,4 +31,4 @@ WHERE email = 'correo-del-administrador@ejemplo.com';
 
 Los siguientes cambios de rol y estado se hacen desde la pantalla de administración. La política de base de datos impide a los usuarios cambiar sus propios campos de rol o estado.
 
-Rutas de este módulo: `/login`, `/registro`, `/dashboard`, `/dashboard/productos`, `/dashboard/usuarios`, `/dashboard/configuracion` y `/dashboard/perfil`. Ventas e informes se añadirán posteriormente.
+Rutas de la aplicación: `/login`, `/registro`, `/dashboard`, `/dashboard/pos`, `/dashboard/ventas`, `/dashboard/ventas/[saleId]`, `/dashboard/clientes`, `/dashboard/productos`, `/dashboard/usuarios`, `/dashboard/configuracion` y `/dashboard/perfil`. El historial limita las ventas de vendedores a sus propias operaciones tanto en las consultas del servidor como mediante RLS.
